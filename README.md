@@ -47,8 +47,8 @@ The agent menu can generate `dead-doctor-cleanup.sh` / `.ps1` / `.md` — review
 ## Links
 
 - **Homepage:** https://noctisnova.com
-- **Repository:** https://github.com/noctisnova/dead-doctor
-- **Issues:** https://github.com/noctisnova/dead-doctor/issues
+- **Repository:** https://github.com/noctisnovastudio/dead-doctor
+- **Issues:** https://github.com/noctisnovastudio/dead-doctor/issues
 
 ## License
 
