@@ -211,6 +211,44 @@ export async function scanUnusedExports(projectPath) {
 // Rule 2 — Unused Imports
 // ---------------------------------------------------------------------------
 
+const IDENTIFIER_RE = /^[A-Za-z_$][\w$]*$/;
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Finds `import ... { a, b as c } from '...'` statements, including ones that
+ * span several lines, and returns the local names each one binds along with
+ * the statement's position in the source. Only real import statements are
+ * read: braces in ordinary code (object literals, destructuring, function
+ * arguments) are never treated as import specifiers.
+ *
+ * @param {string} source
+ * @returns {{ names: string[], start: number, end: number }[]}
+ */
+export function findNamedImports(source) {
+  const out = [];
+  const stmtRe = /^[ \t]*import\s+(?:type\s+)?([^;'"`()]*?)\s*from\s*(['"`])[^'"`\n]+\2[ \t]*;?/gm;
+
+  for (const m of source.matchAll(stmtRe)) {
+    const named = m[1].match(/\{([^}]*)\}/);
+    if (!named) continue;
+
+    const names = [];
+    for (const raw of named[1].split(",")) {
+      // "type Foo" → Foo, "Bar as Baz" → Baz (the local binding)
+      const spec = raw.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, "").trim().replace(/^type\s+/, "");
+      if (!spec) continue;
+      const parts = spec.split(/\s+as\s+/);
+      const localName = (parts[1] ?? parts[0]).trim();
+      if (IDENTIFIER_RE.test(localName)) names.push(localName);
+    }
+    if (names.length) out.push({ names, start: m.index, end: m.index + m[0].length });
+  }
+  return out;
+}
+
 /**
  * Finds import statements where the imported binding is never referenced in
  * the file body. Uses a simple text-search heuristic (fast, low false-positives).
@@ -227,42 +265,22 @@ export async function scanUnusedImports(projectPath) {
     let source;
     try { source = fs.readFileSync(filePath, "utf-8"); } catch { continue; }
 
-    const lines = source.split("\n");
     const relFile = norm(path.relative(resolvedPath, filePath));
     const unusedNames = [];
 
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
+    for (const { names, start, end } of findNamedImports(source)) {
+      // The file with this import statement blanked out (newlines kept so
+      // nothing else shifts)
+      const body = source.slice(0, start) + source.slice(start, end).replace(/[^\n]/g, " ") + source.slice(end);
+      const line = source.slice(0, start).split("\n").length;
 
-      // Only look at import lines
-      if (!/^\s*import\s/.test(line) && !(i > 0 && /^\s*(from\s+['"`]|{|\w)/.test(line) && /^\s*import\s/.test(lines[i - 1]))) continue;
+      for (const localName of names) {
+        if (localName.startsWith("_")) continue;
 
-      // Extract named imports: import { Foo, Bar as Baz } from '...'
-      const namedMatch = line.match(/\{\s*([^}]+)\s*\}/);
-      if (!namedMatch) continue;
-
-      const specifiers = namedMatch[1].split(",").map((s) => s.trim());
-
-      for (const spec of specifiers) {
-        if (!spec) continue;
-        // "Bar as Baz" → local binding is Baz
-        const parts = spec.split(/\s+as\s+/);
-        const localName = (parts[1] ?? parts[0]).trim();
-        if (!localName || localName.startsWith("_")) continue;
-
-        // Count occurrences of localName in the entire file outside the import line
-        const bodyWithoutImportLine = lines
-          .filter((_, idx) => idx !== i)
-          .join("\n");
-
-        // Word-boundary check to avoid partial matches
-        const usageRe = new RegExp(`(?<![a-zA-Z0-9_$])${localName}(?![a-zA-Z0-9_$])`, "g");
-        const usages = [...bodyWithoutImportLine.matchAll(usageRe)];
-
-        // If 0 usages in the rest of the file, it's unused
-        if (usages.length === 0) {
-          unusedNames.push({ name: localName, line: i + 1 });
-        }
+        // Word-boundary check to avoid partial matches. The name is escaped
+        // because `$` is a valid identifier character and a regex anchor.
+        const usageRe = new RegExp(`(?<![a-zA-Z0-9_$])${escapeRegExp(localName)}(?![a-zA-Z0-9_$])`);
+        if (!usageRe.test(body)) unusedNames.push({ name: localName, line });
       }
     }
 

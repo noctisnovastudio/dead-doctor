@@ -12,7 +12,8 @@
     "src/"
   ],
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node scripts/test-unused-imports.mjs && node scripts/test-vite-graph.mjs"
   },
   "keywords": [
     "dead-code",

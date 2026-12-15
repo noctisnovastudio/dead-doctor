@@ -5,3 +5,4 @@
 .neat-doctor-report.json
 .orm-doctor-report.json
 .test-vite-fixture/
+.test-imports-fixture/
