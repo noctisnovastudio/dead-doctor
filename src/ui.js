@@ -6,6 +6,7 @@
 import boxen from "boxen";
 import chalk from "chalk";
 import path from "node:path";
+import { VERSION } from "./version.js";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -238,7 +239,7 @@ export function renderScoreBox({ score, totalPenalty, issueCount, stats }) {
     : "";
 
   const content = [
-    chalk.bold.white("dead-doctor") + chalk.dim("  v1.0.0"),
+    chalk.bold.white("dead-doctor") + chalk.dim(`  v${VERSION}`),
     chalk.dim(`${stats.files} source files  ·  ${stats.kb} KB`),
     "",
     `${bar}  ${badge}`,

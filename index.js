@@ -10,6 +10,7 @@ import boxen from "boxen";
 import chalk from "chalk";
 import clipboardy from "clipboardy";
 import { execSync } from "node:child_process";
+import { VERSION } from "./src/version.js";
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -39,7 +40,6 @@ import {
 // ---------------------------------------------------------------------------
 
 const REPORT_FILE = "./.dead-doctor-report.json";
-const VERSION     = "1.0.0";
 
 const HELP_TEXT = `
 ${chalk.bold("dead-doctor")}  v${VERSION}

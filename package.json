@@ -30,10 +30,10 @@
   "homepage": "https://noctisnova.com",
   "repository": {
     "type": "git",
-    "url": "https://github.com/noctisnova/dead-doctor"
+    "url": "git+https://github.com/noctisnovastudio/dead-doctor.git"
   },
   "bugs": {
-    "url": "https://github.com/noctisnova/dead-doctor/issues",
+    "url": "https://github.com/noctisnovastudio/dead-doctor/issues",
     "email": "hello@noctisnova.com"
   },
   "license": "MIT",
